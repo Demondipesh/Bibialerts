@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BINALERT — AI-Powered Crypto Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0f;--bg2:#111118;--bg3:#16161f;--card:#1a1a26;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);--gold:#F0B90B;--gold2:#FFD43B;--gold-dim:rgba(240,185,11,0.15);--text:#f0eff8;--muted:#8a8999;--muted2:#5c5b6b;--green:#0ECB81;--red:#F6465D;--blue:#3B86FF;--purple:#8B5CF6;--orange:#F97316;--panel-w:320px}
+body.light{--bg:#f5f5f0;--bg2:#eeede8;--bg3:#e5e4df;--card:#fff;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1a1a2e;--muted:#555566;--muted2:#888899}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)}}
+@keyframes typing{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.header{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,15,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 18px;height:60px;display:flex;align-items:center;gap:12px}
+body.light .header{background:rgba(245,245,240,.97)}
+.logo{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:-.5px;flex-shrink:0}
+.logo-icon{width:30px;height:30px;background:var(--gold);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);position:relative}
+.logo-icon::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:13px;height:13px;background:var(--bg);clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%)}
+body.light .logo-icon::after{background:var(--bg)}
+.logo span{color:var(--gold)}
+.header-center{flex:1;max-width:380px}
+.apikey-input{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);outline:none;transition:border-color .2s}
+.apikey-input:focus{border-color:rgba(240,185,11,.5);color:var(--text)}
+.apikey-input::placeholder{color:var(--muted2)}
+.header-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.live-badge{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s ease-in-out infinite}
+.scan-btn{background:var(--gold);color:#000;font-weight:600;font-size:13px;border:none;border-radius:8px;padding:7px 14px;cursor:pointer;transition:all .15s;font-family:'Space Grotesk',sans-serif;white-space:nowrap}
+.scan-btn:hover{background:var(--gold2);transform:translateY(-1px)}
+.scan-btn.scanning{opacity:.7;cursor:default}
+.theme-btn{background:var(--bg3);border:1px solid var(--border);color:var(--text);font-size:16px;width:34px;height:34px;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.theme-btn:hover{border-color:var(--gold)}
+.layout{display:flex;padding-top:60px;min-height:100vh}
+.sidebar{width:220px;flex-shrink:0;border-right:1px solid var(--border);padding:18px 14px;position:fixed;top:60px;bottom:0;left:0;overflow-y:auto;background:var(--bg);z-index:50}
+.nav-label{font-size:10px;font-weight:600;letter-spacing:1.5px;color:var(--muted2);text-transform:uppercase;margin:0 0 8px 8px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;color:var(--muted);margin-bottom:2px;border:1px solid transparent}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--gold-dim);color:var(--gold);border-color:rgba(240,185,11,.25)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.nav-badge{margin-left:auto;font-size:11px;font-family:'JetBrains Mono',monospace;background:var(--bg3);color:var(--muted);padding:2px 7px;border-radius:20px}
+.nav-item.active .nav-badge{background:rgba(240,185,11,.2);color:var(--gold)}
+.main{margin-left:220px;margin-right:var(--panel-w);padding:20px 22px;flex:1;min-width:0}
+.ai-panel{width:var(--panel-w);flex-shrink:0;position:fixed;top:60px;right:0;bottom:0;background:#0e0e18;border-left:1px solid rgba(240,185,11,.2);display:flex;flex-direction:column;z-index:50}
+body.light .ai-panel{background:#f0eff8}
+.ai-panel-header{padding:14px 16px;border-bottom:1px solid rgba(240,185,11,.2);display:flex;align-items:center;gap:10px}
+.ai-avatar{width:34px;height:34px;background:linear-gradient(135deg,var(--gold),#b88800);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ai-panel-title{font-size:14px;font-weight:700}
+.ai-panel-sub{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{max-width:92%;animation:fadeIn .3s ease}
+.ai-msg.user{align-self:flex-end}
+.ai-msg.bot{align-self:flex-start}
+.ai-bubble{padding:10px 13px;border-radius:12px;font-size:13px;line-height:1.55}
+.ai-msg.user .ai-bubble{background:var(--gold);color:#000;border-radius:12px 12px 4px 12px}
+.ai-msg.bot .ai-bubble{background:var(--card);border:1px solid var(--border);border-radius:12px 12px 12px 4px}
+.ai-typing{display:flex;gap:4px;align-items:center;padding:10px 13px}
+.ai-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s ease-in-out infinite}
+.ai-dot:nth-child(2){animation-delay:.2s}.ai-dot:nth-child(3){animation-delay:.4s}
+.ai-quick-btns{padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:5px}
+.ai-quick{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:11px;padding:4px 8px;border-radius:20px;cursor:pointer;transition:all .15s;font-family:'Space Grotesk',sans-serif}
+.ai-quick:hover{border-color:var(--gold);color:var(--gold)}
+.ai-input-area{padding:10px 12px;border-top:1px solid rgba(240,185,11,.15);display:flex;gap:8px}
+.ai-input{flex:1;background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--text);outline:none;resize:none;transition:border-color .2s;max-height:80px}
+.ai-input:focus{border-color:rgba(240,185,11,.4)}
+.ai-input::placeholder{color:var(--muted2)}
+.ai-send{background:var(--gold);color:#000;border:none;width:36px;height:36px;border-radius:9px;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;align-self:flex-end;transition:background .15s}
+.ai-send:hover{background:var(--gold2)}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;transition:border-color .2s}
+.stat-card:hover{border-color:var(--border2)}
+.stat-label{font-size:12px;color:var(--muted);margin-bottom:6px}
+.stat-value{font-size:26px;font-weight:700;letter-spacing:-1px}
+.stat-value.gold{color:var(--gold)}.stat-value.green{color:var(--green)}.stat-value.blue{color:var(--blue)}
+.stat-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.digest{background:linear-gradient(135deg,rgba(240,185,11,.06),rgba(59,134,255,.04));border:1px solid rgba(240,185,11,.2);border-radius:14px;margin-bottom:18px;overflow:hidden}
+.digest-header{padding:12px 18px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none}
+.digest-header:hover{background:rgba(255,255,255,.02)}
+.digest-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.digest-toggle{font-size:12px;color:var(--muted);transition:transform .25s}
+.digest-toggle.open{transform:rotate(180deg)}
+.digest-body{padding:0 16px 14px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.digest-body.hidden{display:none}
+.digest-stat{background:var(--bg3);border-radius:8px;padding:10px 12px}
+.digest-stat-label{font-size:11px;color:var(--muted);margin-bottom:4px}
+.digest-stat-value{font-size:17px;font-weight:700;color:var(--gold)}
+.digest-summary{background:var(--bg3);border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.6;color:var(--muted);grid-column:1/-1}
+.portfolio-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.portfolio-wrapper{position:relative;flex:1}
+.portfolio-icon{position:absolute;left:13px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+.portfolio-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:9px 14px 9px 38px;font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--text);outline:none;transition:border-color .2s}
+.portfolio-input:focus{border-color:rgba(240,185,11,.4)}
+.portfolio-input::placeholder{color:var(--muted2)}
+.portfolio-clear{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:12px;padding:8px 12px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.portfolio-clear:hover{border-color:var(--red);color:var(--red)}
+.platform-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.platform-pill{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 12px;display:flex;align-items:center;gap:7px;font-size:12px;font-weight:500}
+.platform-dot{width:6px;height:6px;border-radius:50%}
+.platform-dot.active{background:var(--green);animation:pulse 2s infinite}
+.platform-dot.idle{background:var(--muted2)}
+.trending-banner{background:linear-gradient(135deg,rgba(249,115,22,.12),rgba(240,185,11,.08));border:1px solid rgba(249,115,22,.25);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.search-wrapper{position:relative;margin-bottom:16px}
+.search-input{width:100%;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 16px 10px 42px;font-family:'Space Grotesk',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color .2s}
+.search-input:focus{border-color:rgba(240,185,11,.4)}
+.search-input::placeholder{color:var(--muted2)}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.section-title{font-size:16px;font-weight:600;letter-spacing:-.3px}
+.filters{display:flex;gap:6px}
+.filter-btn{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:12px;font-weight:500;padding:5px 11px;border-radius:20px;cursor:pointer;transition:all .15s;font-family:'Space Grotesk',sans-serif}
+.filter-btn:hover{border-color:var(--border2);color:var(--text)}
+.filter-btn.active{background:var(--gold-dim);border-color:rgba(240,185,11,.4);color:var(--gold)}
+.opp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px}
+.opp-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:15px 17px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;animation:fadeIn .3s ease}
+.opp-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.opp-card.trending{border-color:rgba(249,115,22,.35)}
+.opp-card.trending::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--orange),var(--gold))}
+.opp-card.high-score::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),var(--green))}
+.opp-card.urgent{border-color:rgba(246,70,93,.5)!important;box-shadow:0 0 14px rgba(246,70,93,.12)}
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:9px}
+.card-title{font-size:14px;font-weight:600;line-height:1.4;color:var(--text);flex:1}
+.score-ring{flex-shrink:0;width:40px;height:40px;position:relative;display:flex;align-items:center;justify-content:center}
+.score-ring svg{position:absolute;top:0;left:0;transform:rotate(-90deg)}
+.score-num{font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;position:relative;z-index:1}
+.ai-summary-pill{font-size:12px;color:var(--muted);background:rgba(59,134,255,.08);border:1px solid rgba(59,134,255,.15);border-radius:6px;padding:5px 9px;margin-bottom:9px;line-height:1.45;font-style:italic;cursor:default}
+.card-meta{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+.tag{font-size:11px;font-weight:500;padding:3px 7px;border-radius:20px;font-family:'JetBrains Mono',monospace}
+.tag.platform{background:rgba(59,134,255,.15);color:#7EB3FF}
+.tag.category{background:rgba(139,92,246,.15);color:#B794F4}
+.tag.trending{background:rgba(249,115,22,.15);color:#FDBA74}
+.tag.difficulty-easy{background:rgba(14,203,129,.12);color:#34D399}
+.tag.difficulty-medium{background:rgba(240,185,11,.12);color:var(--gold)}
+.tag.difficulty-hard{background:rgba(246,70,93,.12);color:#FC8181}
+.highlight-token{background:rgba(240,185,11,.25);color:var(--gold);border-radius:3px;padding:0 3px;font-weight:600}
+.reward-row{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;background:var(--bg3);border-radius:8px;margin-bottom:8px}
+.reward-label{font-size:11px;color:var(--muted)}
+.reward-value{font-size:14px;font-weight:700;color:var(--gold)}
+.price-pill{font-size:11px;color:var(--green);font-family:'JetBrains Mono',monospace;background:rgba(14,203,129,.1);padding:2px 7px;border-radius:20px;border:1px solid rgba(14,203,129,.2)}
+.deadline-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:8px}
+.countdown{font-family:'JetBrains Mono',monospace;font-size:11px}
+.countdown.urgent{color:var(--red);font-weight:700}
+.trend-row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.trend-label{font-size:11px;color:var(--muted);white-space:nowrap}
+.trend-bar{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.trend-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--gold));border-radius:2px;transition:width .5s ease}
+.trend-seen{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;white-space:nowrap}
+.card-actions{display:flex;gap:8px;margin-top:10px;align-items:center}
+.card-link{flex:1;background:var(--gold);color:#000;font-weight:600;font-size:13px;text-align:center;padding:7px;border-radius:8px;text-decoration:none;transition:background .15s;display:block}
+.card-link:hover{background:var(--gold2)}
+.scam-btn{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:12px;padding:7px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;transition:all .15s;font-family:'Space Grotesk',sans-serif}
+.scam-btn:hover{border-color:rgba(240,185,11,.4);color:var(--text)}
+.scam-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;margin-top:8px;animation:fadeIn .3s ease}
+.scam-badge.legit{background:rgba(14,203,129,.15);color:var(--green);border:1px solid rgba(14,203,129,.3)}
+.scam-badge.caution{background:rgba(240,185,11,.15);color:var(--gold);border:1px solid rgba(240,185,11,.3)}
+.scam-badge.scam{background:rgba(246,70,93,.15);color:var(--red);border:1px solid rgba(246,70,93,.3)}
+.toast{position:fixed;top:70px;right:330px;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:12px 16px;font-size:13px;max-width:280px;z-index:500;animation:slideIn .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.toast .t-title{font-weight:600;color:var(--gold);margin-bottom:3px}
+.toast .t-body{color:var(--muted);font-size:12px}
+.scan-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.8);backdrop-filter:blur(4px);align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.scan-overlay.show{display:flex}
+.scan-spinner{width:48px;height:48px;border:3px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+.scan-text{font-size:14px;color:var(--muted)}
+.empty{text-align:center;padding:48px 20px;color:var(--muted);grid-column:1/-1}
+.empty-icon{font-size:44px;margin-bottom:12px}
+.empty-title{font-size:18px;font-weight:600;color:var(--text);margin-bottom:8px}
+.empty-subtitle{font-size:13px;margin-bottom:18px}
+.setup-steps{display:inline-block;text-align:left;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;padding:16px 20px;max-width:440px}
+.setup-step{display:flex;align-items:flex-start;gap:10px;font-size:12px;padding:5px 0;color:var(--muted)}
+.setup-step-num{width:20px;height:20px;border-radius:50%;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.setup-step code{background:rgba(255,255,255,.06);padding:1px 5px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold2)}
+.youtube-section{margin-bottom:20px;background:var(--bg2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.yt-header{background:linear-gradient(90deg,#FF0000,#CC0000);color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:13px}
+.yt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;padding:14px}
+.yt-card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;transition:transform .2s,border-color .2s;text-decoration:none;color:inherit}
+.yt-card:hover{transform:translateY(-3px);border-color:var(--gold)}
+.yt-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}
+.yt-card-body{padding:10px}
+.yt-card-title{font-size:13px;font-weight:600;line-height:1.3;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.yt-card-meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+.angels-section{margin-top:28px;margin-bottom:28px}
+.angels-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-top:14px}
+.angel-card-premium{background:linear-gradient(135deg,#1a1a26,#0d1117);border:1px solid var(--gold-dim);border-radius:16px;padding:18px 14px;text-align:center;position:relative;overflow:hidden;transition:all .3s;text-decoration:none;display:flex;flex-direction:column;align-items:center}
+.angel-card-premium:hover{transform:translateY(-6px);border-color:var(--gold);box-shadow:0 10px 28px rgba(240,185,11,.15)}
+.angel-card-premium::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),#f3ba2f)}
+.angel-avatar-wrapper{width:66px;height:66px;border-radius:50%;padding:2px;background:linear-gradient(135deg,var(--gold),#5c4205);margin-bottom:10px;position:relative}
+.angel-avatar{width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--bg);border:2px solid var(--bg)}
+.angel-badge{position:absolute;bottom:0;right:0;width:19px;height:19px;background:var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;border:2px solid var(--bg)}
+.angel-name{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.angel-handle{font-size:11px;color:var(--gold);font-family:'JetBrains Mono',monospace;margin-bottom:7px}
+.angel-id-label{font-size:9px;text-transform:uppercase;color:var(--muted);letter-spacing:1px;margin-bottom:3px}
+.angel-id-val{font-size:10px;font-weight:600;background:var(--bg3);padding:2px 7px;border-radius:4px;color:var(--text)}
+@media(max-width:1200px){:root{--panel-w:0px}.ai-panel{display:none}.main{margin-right:0}}
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.sidebar{display:none}.main{margin-left:0}.opp-grid{grid-template-columns:1fr}.digest-body{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="logo"><div class="logo-icon"></div>BIN<span>ALERT</span></div>
+  <div class="header-center">
+    <input class="apikey-input" id="apiKeyInput" type="password" placeholder="🔑 Paste Anthropic API key for AI features..." oninput="onApiKeyChange()">
+  </div>
+  <div class="header-actions">
+    <div class="live-badge"><div class="live-dot"></div>LIVE&nbsp;<span id="lastUpdated" style="color:var(--muted);font-size:11px">Connecting...</span></div>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    <button class="scan-btn" id="scanBtn" onclick="triggerScan()">⚡ Scan Now</button>
+  </div>
+</header>
+<div class="scan-overlay" id="scanOverlay"><div class="scan-spinner"></div><div class="scan-text" id="scanStatus">Scanning 6 platforms...</div></div>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="nav-label" style="margin-bottom:14px">Navigate</div>
+    <div class="nav-item active" onclick="setCategory('all',this)"><span class="nav-icon">🏠</span>Home<span class="nav-badge" id="badge-all">—</span></div>
+    <div class="nav-item" onclick="setCategory('airdrop',this)"><span class="nav-icon">🪂</span>Airdrops<span class="nav-badge" id="badge-airdrop">—</span></div>
+    <div class="nav-item" onclick="setCategory('competitions',this)"><span class="nav-icon">🏆</span>Competitions<span class="nav-badge" id="badge-competitions">—</span></div>
+    <div class="nav-item" onclick="setCategory('learn-earn',this)"><span class="nav-icon">📚</span>Learn &amp; Earn<span class="nav-badge" id="badge-learn-earn">—</span></div>
+    <div class="nav-item" onclick="setCategory('launchpool',this)"><span class="nav-icon">🚀</span>Launchpool<span class="nav-badge" id="badge-launchpool">—</span></div>
+
+    <div style="margin:16px 0 8px;border-top:1px solid var(--border)"></div>
+    <div class="nav-label">Platforms</div>
+    <div class="nav-item" onclick="filterPlatform('binance_square',this)"><span class="nav-icon">🟡</span>Binance Square</div>
+    <div class="nav-item" onclick="filterPlatform('telegram',this)"><span class="nav-icon">✈️</span>Telegram</div>
+    <div class="nav-item" onclick="filterPlatform('youtube',this)"><span class="nav-icon">🎬</span>YouTube</div>
+    <div class="nav-item" onclick="filterPlatform('twitter',this)"><span class="nav-icon">🛡️</span>Verified Angels</div>
+  </nav>
+  <main class="main">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">Total Opportunities</div><div class="stat-value gold" id="stat-total">—</div><div class="stat-sub">all time</div></div>
+      <div class="stat-card"><div class="stat-label">Active Now</div><div class="stat-value green" id="stat-active">—</div><div class="stat-sub">not expired</div></div>
+      <div class="stat-card"><div class="stat-label">Trending</div><div class="stat-value" style="color:var(--orange)" id="stat-trending">—</div><div class="stat-sub">score ≥ 80</div></div>
+      <div class="stat-card"><div class="stat-label">Platforms</div><div class="stat-value blue" id="stat-platforms">6</div><div class="stat-sub">live scanning</div></div>
+    </div>
+    <div class="platform-row" id="platformRow">
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-binance_square"></div>Binance Square</div>
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-telegram"></div>Telegram</div>
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-discord"></div>Discord</div>
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-youtube"></div>YouTube</div>
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-twitter"></div>Angels</div>
+      <div class="platform-pill"><div class="platform-dot idle" id="dot-news"></div>News</div>
+    </div>
+    <div class="digest" id="digestPanel">
+      <div class="digest-header" onclick="toggleDigest()">
+        <div class="digest-title">📊 Daily Intelligence Digest</div>
+        <div class="digest-toggle open" id="digestToggle">▼</div>
+      </div>
+      <div class="digest-body" id="digestBody">
+        <div class="digest-stat"><div class="digest-stat-label">Today's Opportunities</div><div class="digest-stat-value" id="d-total">—</div></div>
+        <div class="digest-stat"><div class="digest-stat-label">Highest Reward</div><div class="digest-stat-value" id="d-top">—</div></div>
+        <div class="digest-stat"><div class="digest-stat-label">Expiring in 24h</div><div class="digest-stat-value" style="color:var(--red)" id="d-expiring">—</div></div>
+        <div class="digest-summary" id="d-summary">🤖 Enter your Anthropic API key above to get an AI-generated daily brief...</div>
+      </div>
+    </div>
+    <div class="portfolio-row">
+      <div class="portfolio-wrapper">
+        <span class="portfolio-icon">💼</span>
+        <input class="portfolio-input" id="portfolioInput" type="text" placeholder="My tokens: BNB ETH USDT — filter &amp; highlight relevant opportunities..." oninput="applyPortfolioFilter()">
+      </div>
+      <button class="portfolio-clear" onclick="clearPortfolio()">✕ Clear</button>
+    </div>
+    <div class="trending-banner" id="trendingBanner" style="display:none">
+      <div style="font-size:22px">🔥</div>
+      <div style="font-size:13px"><strong id="trendingTitle" style="color:var(--orange)">Trending</strong><br>High activity on multiple platforms — act fast!</div>
+    </div>
+    <div class="youtube-section" id="youtubeSection" style="display:none">
+      <div class="yt-header"><span>🎬 Latest from Binance YouTube</span><a href="https://www.youtube.com/@BinanceYoutube" target="_blank" style="color:#fff;font-size:12px;text-decoration:none">View All →</a></div>
+      <div class="yt-grid" id="youtubeContent"></div>
+    </div>
+    <div class="search-wrapper"><span class="search-icon">🔍</span><input class="search-input" id="searchInput" type="text" placeholder="Search opportunities, projects, rewards..." oninput="handleSearch()"></div>
+    <div class="section-header">
+      <div class="section-title" id="sectionTitle">All Opportunities</div>
+      <div class="filters">
+        <button class="filter-btn active" onclick="setSort('score',this)">Top Scored</button>
+        <button class="filter-btn" onclick="setSort('newest',this)">Newest</button>
+        <button class="filter-btn" onclick="setSort('reward',this)">Highest Reward</button>
+      </div>
+    </div>
+    <div class="opp-grid" id="oppGrid"></div>
+    <div class="angels-section" id="verifiedAngels">
+      <div class="section-header"><div class="section-title">Verified Binance Angels</div></div>
+      <div class="angels-grid" id="angelsGrid"></div>
+    </div>
+  </main>
+  <aside class="ai-panel">
+    <div class="ai-panel-header">
+      <div class="ai-avatar">🤖</div>
+      <div><div class="ai-panel-title">BINALERT AI</div><div class="ai-panel-sub">Powered by Claude</div></div>
+    </div>
+    <div class="ai-messages" id="aiMessages">
+      <div class="ai-msg bot"><div class="ai-bubble">👋 Hi! I'm BINALERT AI — your crypto opportunity analyst.<br><br>Enter your Anthropic API key in the header to activate me, then ask anything about opportunities, rewards, or deadlines!</div></div>
+    </div>
+    <div class="ai-quick-btns">
+      <button class="ai-quick" onclick="quickAsk('What are the best opportunities right now?')">🏆 Best picks</button>
+      <button class="ai-quick" onclick="quickAsk('Show me easy airdrops')">🪂 Easy airdrops</button>
+      <button class="ai-quick" onclick="quickAsk('Which competition has the highest reward?')">💰 Top reward</button>
+      <button class="ai-quick" onclick="quickAsk('What ends today?')">⏰ Ending soon</button>
+      <button class="ai-quick" onclick="quickAsk('Summarize today\'s Binance announcements')">📋 Summarize</button>
+    </div>
+    <div class="ai-input-area">
+      <textarea class="ai-input" id="aiInput" placeholder="Ask about opportunities..." rows="1" onkeydown="aiInputKeydown(event)"></textarea>
+      <button class="ai-send" onclick="sendAIMessage()">&#10148;</button>
+    </div>
+  </aside>
+</div>
+<script>
+// ── State ──────────────────────────────────────────────
+let currentData=[],activeCategory='all',activePlatform=null,activeSort='score',searchQuery='',portfolioTokens=[],anthropicKey='',isDark=true,lastOppsCount=0;
+const API='http://localhost:8000/api';
+const $=id=>document.getElementById(id);
+
+// ── ANGELS ─────────────────────────────────────────────
+const ANGELS=[
+  {Name:"Olivia Wilson",ID:"BA-2024-0000",Handle:"@OliviaW_BNB",URL:"https://x.com/OliviaWilson"},
+  {Name:"Ribka",ID:"BA-2024-0001",Handle:"@Ribka7",URL:"https://x.com/Ribka7"},
+  {Name:"Tarek",ID:"BA-2024-0002",Handle:"@BNB961",URL:"https://x.com/BNB961"},
+  {Name:"Egadu",ID:"BA-2024-0003",Handle:"@PAULTOKS",URL:"https://x.com/PAULTOKS"},
+  {Name:"Sam",ID:"BA-2024-0004",Handle:"@samlbn",URL:"https://x.com/samlbn"},
+  {Name:"Selçuk",ID:"BA-2024-0005",Handle:"@BinanceDeaf",URL:"https://x.com/BinanceAngelDeaf"},
+  {Name:"Luisa",ID:"BA-2024-0015",Handle:"@Luisa_BNB",URL:"https://x.com/LuisaBinance"},
+  {Name:"Toni",ID:"BA-2024-0007",Handle:"@Toni_bnb",URL:"https://x.com/Toni_bnb"},
+  {Name:"GED",ID:"BA-2024-0009",Handle:"@Gedcrypto",URL:"https://x.com/Gedcrypto"},
+  {Name:"Skywalker",ID:"BA-2024-0010",Handle:"@SkyBNB",URL:"https://x.com/skywalkerbinance"}
+];
+
+// ── Demo Data ───────────────────────────────────────────
+const now=Date.now();
+const DEMO=[
+  {id:1,title:"Binance Alpha Season 2 — Share $500,000 USDT Prize Pool",platform:"binance_square",category:"competitions",reward:"$500,000 USDT",deadline:new Date(now+2*86400000).toISOString(),difficulty:"Medium",link:"https://binance.com/en/activity/trading-competition",project_name:"Binance Alpha",score:95,is_trending:true,timestamp:new Date(now-3600000).toISOString(),raw_text:"Trade VELVET on Binance Alpha, share $500K prize pool. Top leaderboard traders earn bonus USDT. Competition ends soon.",platforms_count:5},
+  {id:2,title:"VELVET Token Airdrop — BNB holders receive 50 USDT voucher",platform:"telegram",category:"airdrop",reward:"50 USDT",deadline:new Date(now+5*86400000).toISOString(),difficulty:"Easy",link:"https://t.me/binance_announcements",project_name:"VELVET",score:83,is_trending:true,timestamp:new Date(now-7200000).toISOString(),raw_text:"VELVET token airdrop for Binance users. Hold BNB and be eligible for 50 USDT voucher. Snapshot date announced soon.",platforms_count:4},
+  {id:3,title:"Binance Learn & Earn: BNB Chain Quiz — earn $10 USDT",platform:"binance_square",category:"learn-earn",reward:"$10 USDT",deadline:new Date(now+10*86400000).toISOString(),difficulty:"Easy",link:"https://binance.com/en/learn-and-earn",project_name:"Binance Education",score:74,is_trending:false,timestamp:new Date(now-10800000).toISOString(),raw_text:"Complete the BNB Chain educational quiz on Binance Academy. First 10,000 participants earn $10 USDT reward. Easy quiz, no trading required.",platforms_count:2},
+  {id:4,title:"Megadrop: LISTA — Stake BNB or complete Web3 tasks",platform:"binance_square",category:"launchpool",reward:"See link",deadline:new Date(now+20*86400000).toISOString(),difficulty:"Medium",link:"https://binance.com/en/megadrop",project_name:"LISTA",score:88,is_trending:true,timestamp:new Date(now-14400000).toISOString(),raw_text:"Participate in the LISTA Megadrop. Stake BNB in Launchpool or complete Web3 quests to earn LISTA tokens before listing.",platforms_count:3},
+  {id:5,title:"Binance Giveaway — 10 winners share 1,000 USDT",platform:"telegram",category:"giveaways",reward:"1,000 USDT",deadline:new Date(now+20*3600000).toISOString(),difficulty:"Easy",link:"https://t.me/binanceexchange",project_name:"Binance",score:70,is_trending:false,timestamp:new Date(now-18000000).toISOString(),raw_text:"Binance giveaway! 10 winners share 1000 USDT. Follow, like and retweet to enter. Random selection from participants.",platforms_count:2},
+  {id:6,title:"Bug Bounty Program — Report vulnerabilities, earn up to $100K",platform:"binance_square",category:"bounty",reward:"Up to $100,000 USDT",deadline:"Ongoing",difficulty:"Hard",link:"https://bugcrowd.com/binance",project_name:"Binance Security",score:78,is_trending:false,timestamp:new Date(now-86400000).toISOString(),raw_text:"Binance bug bounty program running. Find and report critical vulnerabilities in Binance infrastructure and earn up to $100,000 USDT.",platforms_count:1}
+];
+
+// ── API Key ─────────────────────────────────────────────
+function onApiKeyChange(){
+  anthropicKey=$('apiKeyInput').value.trim();
+  if(anthropicKey) buildDigest();
+}
+
+// ── Claude API ──────────────────────────────────────────
+async function callClaude(system,user,maxTokens=1000){
+  if(!anthropicKey) return null;
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'content-type':'application/json','x-api-key':anthropicKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:maxTokens,system,messages:[{role:'user',content:user}]})
+    });
+    if(!r.ok) return null;
+    const d=await r.json();
+    return d.content?.[0]?.text||null;
+  }catch{return null;}
+}
+
+// ── Render Angels ───────────────────────────────────────
+function renderAngels(){
+  const c=$('angelsGrid');
+  if(!c) return;
+  c.innerHTML=ANGELS.map(a=>`
+    <a href="${a.URL}" target="_blank" class="angel-card-premium">
+      <div class="angel-avatar-wrapper">
+        <img class="angel-avatar" src="https://unavatar.io/twitter/${a.Handle.replace('@','')}" onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(a.Name)}&background=F0B90B&color=000'" alt="${a.Name}">
+        <div class="angel-badge">✔</div>
+      </div>
+      <div class="angel-name">${a.Name}</div>
+      <div class="angel-handle">${a.Handle}</div>
+      <div class="angel-id-label">Official ID</div>
+      <div class="angel-id-val">${a.ID}</div>
+    </a>`).join('');
+}
+
+// ── Render YouTube ──────────────────────────────────────
+function renderYoutube(vids){
+  const c=$('youtubeContent'),s=$('youtubeSection');
+  if(!c||!s) return;
+  if(!vids||!vids.length){s.style.display='none';return;}
+  s.style.display='block';
+  c.innerHTML=vids.map(v=>`
+    <a href="${v.link}" target="_blank" class="yt-card">
+      <img class="yt-thumb" src="${v.thumbnail||''}" alt="${v.title}" onerror="this.style.display='none'">
+      <div class="yt-card-body"><div class="yt-card-title">${v.title}</div>
+      <div class="yt-card-meta"><span>Binance</span><span>${v.timestamp?new Date(v.timestamp).toLocaleDateString():''}</span></div></div>
+    </a>`).join('');
+}
+
+// ── Load Data ───────────────────────────────────────────
+async function loadFromAPI(){
+  try{
+    // YouTube
+    try{const yr=await fetch(`${API}/youtube/all`);if(yr.ok)renderYoutube(await yr.json());}catch{}
+    renderAngels();
+    // Opportunities
+    const res=await fetch(`${API}/opportunities?limit=100`);
+    if(!res.ok) throw new Error();
+    const data=await res.json();
+    const newData=Array.isArray(data)?data:[];
+    // Notifications for new opps
+    if(newData.length>lastOppsCount&&lastOppsCount>0){
+      const newest=newData.filter(o=>!currentData.find(c=>c.id===o.id));
+      if(newest.length) showToast('🚨 New opportunities!',`${newest.length} new opportunity${newest.length>1?'s':''} detected`);
+      newest.slice(0,2).forEach(o=>showNotification('🚨 New opportunity detected',o.title));
+    }
+    lastOppsCount=newData.length;
+    currentData=newData;
+    // Platform status
+    try{
+      const sr=await fetch(`${API}/status`);
+      if(sr.ok){
+        const st=await sr.json();
+        updatePlatformDots(st.platforms);
+        const active=Object.entries(st.platforms).filter(([,v])=>v.active).map(([k])=>k.replace('_',' '));
+        const badge=$('lastUpdated');
+        if(badge) badge.textContent=active.length?`Live · ${active.join(', ')} · ${new Date().toLocaleTimeString()}`:`Server running · No data · ${new Date().toLocaleTimeString()}`;
+      }
+    }catch{}
+  }catch{
+    currentData=DEMO;
+    const badge=$('lastUpdated');
+    if(badge) badge.textContent='Demo mode — start server.py for live data';
+    updatePlatformDots({});
+    showToast('📡 Demo Mode','Using sample data. Start server.py for live data.');
+  }
+  updateStats();renderCards();updateBadges();checkTrending();applyVisibility();buildDigest();startCountdowns();
+}
+
+function updateStats(){
+  $('stat-total').textContent=currentData.length;
+  $('stat-active').textContent=currentData.length;
+  $('stat-trending').textContent=currentData.filter(o=>o.is_trending).length;
+}
+
+function updateBadges(){
+  const cats=['airdrop','competitions','learn-earn','launchpool'];
+  $('badge-all').textContent=currentData.length;
+  cats.forEach(cat=>{const el=$('badge-'+cat);if(el)el.textContent=currentData.filter(o=>o.category===cat).length||'—';});
+}
+
+function checkTrending(){
+  const top=currentData.find(o=>o.is_trending);
+  if(top){$('trendingBanner').style.display='flex';$('trendingTitle').textContent=top.title;}
+  else $('trendingBanner').style.display='none';
+}
+
+function updatePlatformDots(p){
+  const map={binance_square:'dot-binance_square',telegram:'dot-telegram',discord:'dot-discord',youtube:'dot-youtube',twitter:'dot-twitter',news:'dot-news'};
+  Object.entries(map).forEach(([k,id])=>{const el=$(id);if(!el)return;el.className='platform-dot '+(p[k]&&p[k].active?'active':'idle');});
+}
+
+// ── Digest ──────────────────────────────────────────────
+function toggleDigest(){
+  const b=$('digestBody'),t=$('digestToggle');
+  b.classList.toggle('hidden');
+  t.classList.toggle('open');
+}
+
+async function buildDigest(){
+  const today=currentData.filter(o=>{
+    try{return new Date(o.timestamp)>new Date(Date.now()-86400000);}catch{return true;}
+  });
+  $('d-total').textContent=today.length||currentData.length;
+  const topReward=currentData.reduce((best,o)=>{
+    const n=s=>{const m=s.match(/[\d,]+/);return m?parseInt(m[0].replace(/,/g,'')):0;};
+    return n(o.reward)>n(best.reward)?o:best;
+  },{reward:'0'});
+  $('d-top').textContent=topReward.reward||'—';
+  const expiring=currentData.filter(o=>{
+    if(!o.deadline||o.deadline==='See link'||o.deadline==='Ongoing') return false;
+    try{const d=new Date(o.deadline);return d>new Date()&&d<new Date(Date.now()+86400000);}catch{return false;}
+  }).length;
+  $('d-expiring').textContent=expiring;
+  if(anthropicKey&&currentData.length){
+    $('d-summary').textContent='🤖 Generating AI summary...';
+    const sys='You are BINALERT AI. Summarize crypto opportunities in 2-3 sentences. Be specific about rewards and platforms.';
+    const top5=currentData.slice(0,5).map(o=>`${o.title} (${o.reward})`).join('; ');
+    const resp=await callClaude(sys,`Today's top opportunities: ${top5}. Give a brief paragraph summary.`,300);
+    $('d-summary').textContent=resp||'AI summary unavailable.';
+  }
+}
+
+// ── Filter & Render ─────────────────────────────────────
+function filterData(){
+  let d=[...currentData];
+  if(activeCategory!=='all') d=d.filter(o=>o.category===activeCategory);
+  if(activePlatform) d=d.filter(o=>o.platform===activePlatform);
+  if(searchQuery){const q=searchQuery.toLowerCase();d=d.filter(o=>(o.title+o.project_name+o.category+o.reward).toLowerCase().includes(q));}
+  if(portfolioTokens.length) d=d.filter(o=>portfolioTokens.some(t=>(o.title+o.raw_text+'').toLowerCase().includes(t.toLowerCase())));
+  if(activeSort==='score') d.sort((a,b)=>b.score-a.score);
+  else if(activeSort==='newest') d.sort((a,b)=>b.id-a.id);
+  else if(activeSort==='reward'){d.sort((a,b)=>{const n=s=>{const m=(s||'').match(/[\d,]+/);return m?parseInt(m[0].replace(/,/g,'')):0;};return n(b.reward)-n(a.reward);});}
+  return d;
+}
+
+function renderCards(){
+  const data=filterData(),grid=$('oppGrid');
+  if(!data.length){
+    const isFiltered=activeCategory!=='all'||activePlatform||searchQuery||portfolioTokens.length;
+    if(isFiltered){grid.innerHTML=`<div class="empty"><div class="empty-icon">🔍</div><div class="empty-title">No matches found</div><div class="empty-subtitle">Try clearing your filters or search</div></div>`;return;}
+    grid.innerHTML=`<div class="empty"><div class="empty-icon">📡</div><div class="empty-title">No Live Data Yet</div><div class="empty-subtitle">BINALERT is monitoring platforms in real time.</div><div class="setup-steps"><div class="setup-step"><div class="setup-step-num">1</div><span>Run <code>python server.py</code> in your project folder</span></div><div class="setup-step"><div class="setup-step-num">2</div><span>Copy <code>.env.example</code> → <code>.env</code> and fill in your keys</span></div><div class="setup-step"><div class="setup-step-num">3</div><span>Click <strong>⚡ Scan Now</strong> to trigger a fresh scan</span></div></div></div>`;
+    return;
+  }
+  grid.innerHTML=data.map(o=>cardHTML(o)).join('');
+  // Fetch prices for cards
+  data.forEach(o=>fetchAndUpdatePrice(o));
+}
+
+function scoreColor(s){return s>=85?'#0ECB81':s>=70?'#F0B90B':s>=50?'#3B86FF':'#8a8999';}
+
+function formatCountdown(dl){
+  if(!dl||dl==='See link'||dl==='Ongoing') return dl||'See link';
+  try{
+    const diff=new Date(dl)-new Date();
+    if(diff<0) return '⛔ Expired';
+    const d=Math.floor(diff/86400000),h=Math.floor((diff%86400000)/3600000),m=Math.floor((diff%3600000)/60000);
+    if(d>0) return `${d}d ${h}h ${m}m`;
+    return `${h}h ${m}m`;
+  }catch{return 'See link';}
+}
+
+function isUrgent(dl){
+  if(!dl||dl==='See link'||dl==='Ongoing') return false;
+  try{const diff=new Date(dl)-new Date();return diff>0&&diff<86400000;}catch{return false;}
+}
+
+function highlightTokens(text){
+  if(!portfolioTokens.length) return text;
+  let t=text;
+  portfolioTokens.forEach(tok=>{
+    const re=new RegExp(`\\b(${tok})\\b`,'gi');
+    t=t.replace(re,'<span class="highlight-token">$1</span>');
+  });
+  return t;
+}
+
+function platformCount(o){return o.platforms_count||Math.ceil(o.score/20)||1;}
+
+function cardHTML(o){
+  const sc=o.score,circ=Math.PI*2*17,dash=(sc/100)*circ,color=scoreColor(sc);
+  const diffClass='difficulty-'+o.difficulty.toLowerCase();
+  const trending=o.is_trending,urgent=isUrgent(o.deadline);
+  const cd=formatCountdown(o.deadline),cdUrgent=urgent?'urgent':'';
+  const plats=platformCount(o),barW=Math.min(100,Math.round(plats/6*100));
+  const titleHtml=highlightTokens(o.title);
+  return `
+  <div class="opp-card ${trending?'trending':'high-score'}${urgent?' urgent':''}" id="card-${o.id}" onclick="openLink('${o.link}')">
+    <div class="card-top">
+      <div class="card-title">${titleHtml}</div>
+      <div class="score-ring">
+        <svg width="40" height="40" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="3"/>
+          <circle cx="20" cy="20" r="17" fill="none" stroke="${color}" stroke-width="3" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}" stroke-linecap="round"/>
+        </svg>
+        <span class="score-num" style="color:${color}">${sc}</span>
+      </div>
+    </div>
+    <div class="ai-summary-pill" id="summary-${o.id}">✨ ${o.raw_text?o.raw_text.substring(0,80)+'...':'Loading AI summary...'}</div>
+    <div class="card-meta">
+      <span class="tag platform">${o.platform.replace('_',' ')}</span>
+      <span class="tag category">${o.category}</span>
+      ${trending?'<span class="tag trending">🔥 trending</span>':''}
+      <span class="tag ${diffClass}">${o.difficulty}</span>
+    </div>
+    <div class="reward-row">
+      <span class="reward-label">💰 Reward Pool</span>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="reward-value">${o.reward}</span>
+        <span class="price-pill" id="price-${o.id}">...</span>
+      </div>
+    </div>
+    <div class="deadline-row">
+      <span>⏰ Deadline</span>
+      <span class="countdown ${cdUrgent}" id="cd-${o.id}" data-deadline="${o.deadline}">${cd}</span>
+    </div>
+    <div class="trend-row">
+      <span class="trend-label">📡 Trend</span>
+      <div class="trend-bar"><div class="trend-fill" style="width:${barW}%"></div></div>
+      <span class="trend-seen">Seen on ${plats}/6</span>
+    </div>
+    <div class="card-actions" onclick="event.stopPropagation()">
+      <a class="card-link" href="${o.link}" target="_blank">View Opportunity →</a>
+      <button class="scam-btn" id="scambtn-${o.id}" onclick="checkScam(${o.id},'${(o.raw_text||o.title).replace(/'/g,"\\'")}',this)">🛡 Check</button>
+    </div>
+    <div id="scambadge-${o.id}"></div>
+  </div>`;
+}
+
+// ── Price Intelligence (CoinGecko) ──────────────────────
+async function fetchAndUpdatePrice(o){
+  const priceEl=$('price-'+o.id);if(!priceEl) return;
+  // Try to extract token from reward text
+  const tokens={'BNB':'binancecoin','ETH':'ethereum','BTC':'bitcoin','USDT':'tether','USDC':'usd-coin','SOL':'solana','BNB':'binancecoin'};
+  const match=(o.reward+' '+o.title).match(/\b(BNB|ETH|BTC|SOL|USDT|USDC)\b/i);
+  if(!match){priceEl.textContent='Est. value: see link';return;}
+  const sym=match[1].toUpperCase(),id=tokens[sym];
+  if(!id){priceEl.textContent='—';return;}
+  try{
+    const r=await fetch(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd`,{signal:AbortSignal.timeout(5000)});
+    if(!r.ok){priceEl.textContent='Price unavailable';return;}
+    const d=await r.json();
+    const price=d[id]?.usd;
+    if(price) priceEl.textContent=`1 ${sym} = $${price.toLocaleString()}`;
+    else priceEl.textContent='Price unavailable';
+  }catch{priceEl.textContent='Price unavailable';}
+}
+
+// ── Countdown Timers ────────────────────────────────────
+function startCountdowns(){
+  document.querySelectorAll('.countdown[data-deadline]').forEach(el=>{
+    const dl=el.dataset.deadline;
+    el.textContent=formatCountdown(dl);
+    el.className='countdown'+(isUrgent(dl)?' urgent':'');
+    if(isUrgent(dl)){const card=el.closest('.opp-card');if(card)card.classList.add('urgent');}
+  });
+}
+
+// ── AI Agent ────────────────────────────────────────────
+function appendAIMsg(role,content){
+  const wrap=$('aiMessages');
+  const div=document.createElement('div');
+  div.className=`ai-msg ${role}`;
+  div.innerHTML=`<div class="ai-bubble">${content.replace(/\n/g,'<br>')}</div>`;
+  wrap.appendChild(div);
+  wrap.scrollTop=wrap.scrollHeight;
+}
+
+function showTyping(){
+  const wrap=$('aiMessages');
+  const div=document.createElement('div');
+  div.className='ai-msg bot';div.id='ai-typing';
+  div.innerHTML='<div class="ai-bubble ai-typing"><div class="ai-dot"></div><div class="ai-dot"></div><div class="ai-dot"></div></div>';
+  wrap.appendChild(div);wrap.scrollTop=wrap.scrollHeight;
+}
+function hideTyping(){const t=$('ai-typing');if(t)t.remove();}
+
+async function sendAIMessage(){
+  const input=$('aiInput');
+  const msg=input.value.trim();if(!msg)return;
+  if(!anthropicKey){appendAIMsg('bot','⚠️ Please enter your Anthropic API key in the header bar first.');return;}
+  appendAIMsg('user',msg);
+  input.value='';showTyping();
+  const sys=`You are BINALERT AI, an expert crypto opportunity analyst specializing in the Binance ecosystem. 
+Be concise, specific, and always mention reward amounts and deadlines when relevant. 
+Current opportunities: ${JSON.stringify(currentData.slice(0,20).map(o=>({title:o.title,reward:o.reward,deadline:o.deadline,category:o.category,score:o.score})))}`;
+  const resp=await callClaude(sys,msg,800);
+  hideTyping();
+  appendAIMsg('bot',resp||'⚠️ Could not get a response. Check your API key and try again.');
+}
+
+function quickAsk(msg){$('aiInput').value=msg;sendAIMessage();}
+
+function aiInputKeydown(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAIMessage();}
+}
+
+// ── Scam Detection ──────────────────────────────────────
+async function checkScam(id,text,btn){
+  if(!anthropicKey){showToast('⚠️ API Key Required','Enter your Anthropic API key to use scam detection.');return;}
+  btn.textContent='🔍 Checking...';btn.disabled=true;
+  const sys='You are a crypto scam detection expert. Analyze the opportunity and respond with ONLY valid JSON: {"score":85,"verdict":"One sentence verdict.","label":"Legitimate"}. Labels: Legitimate, Caution, Likely Scam.';
+  const resp=await callClaude(sys,`Analyze this crypto opportunity: "${text}". Is it legitimate or a scam? Rate legitimacy 0-100.`,200);
+  btn.textContent='🛡 Check';btn.disabled=false;
+  if(!resp){showToast('⚠️ Error','Could not check scam status.');return;}
+  try{
+    const json=JSON.parse(resp.match(/\{[\s\S]*\}/)[0]);
+    const score=json.score||50,verdict=json.verdict||'Unknown',label=json.label||'Caution';
+    const cls=score>=80?'legit':score>=50?'caution':'scam';
+    const icon=score>=80?'✅':score>=50?'⚠️':'🚨';
+    const badge=$('scambadge-'+id);
+    if(badge) badge.innerHTML=`<div class="scam-badge ${cls}">${icon} ${label} (${score}/100) — ${verdict}</div>`;
+  }catch{showToast('⚠️ Error','Could not parse scam check result.');}
+}
+
+// ── Notifications ───────────────────────────────────────
+async function requestNotifPermission(){
+  if('Notification'in window&&Notification.permission==='default'){
+    await Notification.requestPermission();
+  }
+}
+
+function showNotification(title,body){
+  if('Notification'in window&&Notification.permission==='granted'){
+    new Notification(title,{body,icon:'https://binance.com/favicon.ico'});
+  }
+}
+
+function showToast(title,body){
+  const t=document.createElement('div');
+  t.className='toast';
+  t.innerHTML=`<div class="t-title">${title}</div><div class="t-body">${body}</div>`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+}
+
+// ── Theme ────────────────────────────────────────────────
+function toggleTheme(){
+  isDark=!isDark;
+  document.body.classList.toggle('light',!isDark);
+  $('themeBtn').textContent=isDark?'🌙':'☀️';
+}
+
+// ── Portfolio Filter ──────────────────────────────────────
+function applyPortfolioFilter(){
+  const val=$('portfolioInput').value.trim();
+  portfolioTokens=val?val.split(/[\s,]+/).filter(Boolean):[];
+  renderCards();
+}
+
+function clearPortfolio(){$('portfolioInput').value='';portfolioTokens=[];renderCards();}
+
+// ── Navigation ───────────────────────────────────────────
+async function setCategory(cat,el){
+  activeCategory=cat;activePlatform=null;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(el) el.classList.add('active');
+  const titles={all:'All Opportunities',airdrop:'Airdrops',competitions:'Trading Competitions','learn-earn':'Learn & Earn',launchpool:'Launchpool & MegaDrop',giveaways:'Giveaways',bounty:'Bounties'};
+  $('sectionTitle').textContent=titles[cat]||'Opportunities';
+  try{
+    const url=cat==='all'?`${API}/opportunities?limit=100`:`${API}/opportunities?category=${cat}&limit=100`;
+    const res=await fetch(url);
+    if(!res.ok) throw new Error();
+    currentData=await res.json();
+  }catch{currentData=DEMO.filter(o=>cat==='all'||o.category===cat);}
+  renderCards();updateStats();updateBadges();applyVisibility();
+}
+
+async function filterPlatform(platform,el){
+  activePlatform=activePlatform===platform?null:platform;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if(activePlatform&&el) el.classList.add('active');
+  applyVisibility();
+  try{
+    const url=activePlatform?`${API}/opportunities?platform=${activePlatform}&limit=100`:`${API}/opportunities?limit=100`;
+    const res=await fetch(url);if(!res.ok) throw new Error();
+    currentData=await res.json();
+  }catch{currentData=DEMO.filter(o=>!activePlatform||o.platform===activePlatform);}
+  renderCards();updateStats();
+}
+
+function setSort(sort,el){
+  activeSort=sort;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');renderCards();
+}
+
+function handleSearch(){searchQuery=$('searchInput').value;renderCards();}
+function openLink(url){if(url&&url!=='#')window.open(url,'_blank');}
+
+function applyVisibility(){
+  const yt=$('youtubeSection'),ang=$('verifiedAngels'),grid=$('oppGrid');
+  const sw=document.querySelector('.search-wrapper'),sh=document.querySelector('.section-header');
+  yt.style.display='none';ang.style.display='none';
+  if(activePlatform==='youtube'){grid.style.display='none';if(sw)sw.style.display='none';if(sh)sh.style.display='none';yt.style.display='block';}
+  else if(activePlatform==='twitter'){grid.style.display='none';if(sw)sw.style.display='none';if(sh)sh.style.display='none';ang.style.display='block';}
+  else{grid.style.display='grid';if(sw)sw.style.display='block';if(sh)sh.style.display='flex';}
+}
+
+// ── Scan ─────────────────────────────────────────────────
+async function triggerScan(){
+  const btn=$('scanBtn'),overlay=$('scanOverlay'),status=$('scanStatus');
+  btn.classList.add('scanning');btn.textContent='⏳ Scanning...';overlay.classList.add('show');
+  const msgs=['Connecting to Telegram...','Fetching Binance Square...','Checking Verified Angels...','Reading Discord...','Fetching YouTube...','Scanning news...','Running detector...','Ranking results...','Updating dashboard...'];
+  let i=0;const iv=setInterval(()=>{if(i<msgs.length)status.textContent=msgs[i++];},700);
+  try{
+    const res=await fetch(`${API}/scan`,{method:'POST'});
+    const result=await res.json();
+    clearInterval(iv);status.textContent=`Found ${result.total} opportunities!`;
+    await loadFromAPI();
+  }catch{clearInterval(iv);status.textContent='Could not reach API. Is server.py running?';await loadFromAPI();}
+  setTimeout(()=>{overlay.classList.remove('show');btn.classList.remove('scanning');btn.textContent='⚡ Scan Now';},1200);
+}
+
+// ── Init ─────────────────────────────────────────────────
+function init(){
+  renderAngels();
+  requestNotifPermission();
+  loadFromAPI();
+  setInterval(loadFromAPI,60000);
+  setInterval(startCountdowns,60000);
+}
+init();
+
+</script>
+</body>
+</html>
